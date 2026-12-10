@@ -1,0 +1,63 @@
+"use client";
+
+import { Moon, Sun } from "lucide-react";
+import { useEffect, useState } from "react";
+import styles from "./appearance.module.css";
+
+const storageKey = "raynote-site-theme";
+const choices = [
+  { theme: "light", label: "Light mode", Icon: Sun },
+  { theme: "dark", label: "Dark mode", Icon: Moon },
+] as const;
+
+type Theme = (typeof choices)[number]["theme"];
+
+export default function Appearance() {
+  const [selected, setSelected] = useState<Theme>();
+
+  useEffect(() => {
+    const system = window.matchMedia("(prefers-color-scheme: dark)");
+    const sync = () => {
+      const theme = document.documentElement.dataset.theme;
+      setSelected(theme === "light" || theme === "dark" ? theme : system.matches ? "dark" : "light");
+    };
+    const syncStorage = (event: StorageEvent) => {
+      if (event.key !== storageKey && event.key !== null) return;
+      if (event.newValue === "light" || event.newValue === "dark") {
+        document.documentElement.dataset.theme = event.newValue;
+      } else {
+        delete document.documentElement.dataset.theme;
+      }
+      sync();
+    };
+
+    sync();
+    system.addEventListener("change", sync);
+    window.addEventListener("storage", syncStorage);
+    return () => {
+      system.removeEventListener("change", sync);
+      window.removeEventListener("storage", syncStorage);
+    };
+  }, []);
+
+  function choose(theme: Theme) {
+    document.documentElement.dataset.theme = theme;
+    setSelected(theme);
+    try {
+      window.localStorage.setItem(storageKey, theme);
+    } catch {
+      // Keep the setting for this visit when storage is unavailable.
+    }
+  }
+
+  return (
+    <div className={styles.control} data-choice={selected} role="group" aria-label="Appearance">
+      <span className={styles.lens} aria-hidden="true" />
+      {choices.map(({ theme, label, Icon }) => (
+        <button key={theme} type="button" title={label} aria-label={label} aria-pressed={selected === theme} onClick={() => choose(theme)}>
+          <Icon size={17} strokeWidth={1.85} aria-hidden="true" />
+        </button>
+      ))}
+    </div>
+  );
+}
