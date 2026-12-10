@@ -1,0 +1,246 @@
+@import "tailwindcss" source("../");
+
+:root {
+  color-scheme: light dark;
+  --canvas: light-dark(#faf9f5, #111210);
+  --surface: light-dark(#fffefa, #1b1d1a);
+  --surface-subtle: light-dark(#f0f0e8, #20231f);
+  --ink: light-dark(#1b201a, #f5f5ed);
+  --muted: light-dark(#515a50, #b6bdb2);
+  --rule: light-dark(#dddfd5, #373d34);
+  --focus: light-dark(#086d60, #91d4c3);
+  --link: light-dark(#126357, #a0dacb);
+  --accent: #ffda63;
+  --shadow: light-dark(#252e1720, #00000065);
+  --hero-halo: light-dark(#ead88d60, #b1a05b23);
+  --glass-surface: light-dark(#fffefac4, #222720c9);
+  --glass-edge: light-dark(#d8dcd2, #4d564b);
+  --glass-selected: light-dark(#fffefa, #333d33);
+  --glass-selected-ink: var(--ink);
+  --glass-rim: inset 0 1px 1px light-dark(#ffffff, #ffffff33),
+    inset 0 -1px 0 light-dark(#ffffffac, #ffffff12), 0 8px 24px -14px var(--shadow);
+  --ease-glass: cubic-bezier(.2, .73, .26, 1);
+}
+
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+html { scroll-behavior: smooth; scroll-padding-top: 88px; }
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--canvas);
+  font-family: "Manrope Variable", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 16px;
+}
+
+::selection { color: #211d10; background: var(--accent); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 5px; }
+section[id] { scroll-margin-top: 14px; }
+
+.shell { width: min(1080px, calc(100% - 64px)); margin-inline: auto; }
+
+.skip-link {
+  position: fixed;
+  z-index: 20;
+  inset: 8px auto auto 8px;
+  transform: translateY(-150%);
+  border-radius: 10px;
+  padding: 10px 15px;
+  background: var(--accent);
+  color: #211d10;
+}
+.skip-link:focus { transform: translateY(0); }
+
+.brand { justify-self: start; min-height: 44px; font-size: 20px; font-weight: 850; letter-spacing: -.058em; white-space: nowrap; }
+.brand img { border-radius: 9px; }
+
+.hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-block: clamp(27px, 5vw, 58px) 35px;
+  text-align: center;
+}
+.hero-icon { position: relative; isolation: isolate; margin-bottom: 17px; }
+.hero-icon::before {
+  position: absolute;
+  z-index: -1;
+  inset: -24px -38px;
+  content: "";
+  border-radius: 50%;
+  background: radial-gradient(ellipse, var(--hero-halo), transparent 69%);
+  pointer-events: none;
+}
+.hero-icon img { width: clamp(58px, 6vw, 78px); height: auto; filter: drop-shadow(0 9px 8px var(--shadow)); }
+.hero h1 {
+  font-size: clamp(45px, 6.25vw, 87px);
+  font-weight: 850;
+  line-height: 1.035;
+  letter-spacing: -.079em;
+  text-wrap: balance;
+}
+.hero-highlight { position: relative; isolation: isolate; display: inline-block; white-space: nowrap; }
+.hero-highlight::before {
+  position: absolute;
+  z-index: -1;
+  inset: auto -.042em .025em -.025em;
+  height: .24em;
+  border-radius: 58% 35% 45% 27% / 23% 36% 50% 43%;
+  transform: rotate(-1.5deg);
+  background: var(--accent);
+  opacity: .88;
+  content: "";
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .hero-highlight::before { opacity: .63; height: .095em; }
+}
+:root[data-theme="dark"] .hero-highlight::before { opacity: .72; height: .095em; }
+
+.hero-summary {
+  max-width: 51ch;
+  margin-top: 17px;
+  color: var(--muted);
+  font-size: clamp(15px, 1.5vw, 18px);
+  line-height: 1.68;
+  text-wrap: pretty;
+}
+.hero-actions { margin-top: 19px; gap: 5px 19px; }
+.hero-meta { margin-top: 11px; color: var(--muted); font-size: 12px; font-weight: 700; }
+.hero-account-note { display: none; }
+.download-button {
+  min-height: 51px;
+  border: 1px solid light-dark(#1b201a, #f5f5ed);
+  border-radius: 999px;
+  padding-inline: 18px;
+  background: var(--ink);
+  box-shadow: 0 5px 16px -6px var(--shadow), inset 0 1px 0 #ffffff24;
+  color: var(--canvas);
+  font-size: 14px;
+  font-weight: 850;
+  transition: transform 150ms ease;
+}
+.download-button:hover { background: light-dark(#334331, #dce9d6); }
+.download-button:active { transform: translateY(1px); }
+.text-link { display: inline-flex; min-height: 44px; align-items: center; gap: 7px; color: var(--link); font-size: 13px; font-weight: 780; }
+.text-link:hover { text-decoration: underline; text-underline-offset: 5px; }
+
+.benefit-strip { margin-top: 25px; border-bottom: 1px solid var(--rule); }
+.benefit-strip li {
+  display: flex;
+  min-height: 60px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 11px 7px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+.benefit-strip svg { flex-shrink: 0; color: var(--link); }
+.benefit-strip kbd { font: inherit; font-weight: 850; color: var(--ink); }
+
+.section-space { margin-top: clamp(64px, 7vw, 103px); }
+.section-heading h2, .faq h2 {
+  font-size: clamp(33px, 4.6vw, 54px);
+  font-weight: 850;
+  line-height: 1.08;
+  letter-spacing: -.071em;
+  text-wrap: balance;
+}
+.section-heading > p { max-width: 45ch; margin-top: 12px; color: var(--muted); line-height: 1.7; }
+.install-surface {
+  display: grid;
+  gap: clamp(20px, 2.8vw, 36px);
+  padding: clamp(18px, 4.2vw, 48px);
+  border: 1px solid var(--rule);
+  border-radius: 27px;
+  background: var(--surface-subtle);
+}
+.installer-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+.installer-card {
+  min-width: 0;
+  scroll-margin-top: 28px;
+  padding: clamp(15px, 2.2vw, 24px);
+  border: 1px solid var(--rule);
+  border-radius: 19px;
+  background: var(--surface);
+}
+.installer-card:target { outline: 2px solid var(--focus); outline-offset: 2px; }
+.installer-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--surface-subtle);
+  color: var(--link);
+}
+.installer-card h3 { margin-top: 10px; font-size: 23px; font-weight: 850; letter-spacing: -.05em; }
+.installer-card p { color: var(--muted); font-size: 14px; line-height: 1.55; }
+.installer-card .download-button { display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; }
+.installer-card .download-secondary { border-color: var(--rule); background: var(--surface-subtle); color: var(--ink); }
+.installer-card .download-secondary:hover { border-color: var(--focus); }
+.installer-card .installer-status { margin-top: 10px; font-size: 12px; }
+.chip-help { margin-top: 12px; color: var(--muted); font-size: 14px; }
+.chip-help summary { display: list-item; width: fit-content; min-height: 44px; padding-block: 12px; cursor: pointer; color: var(--link); font-weight: 800; }
+.chip-help p { max-width: 70ch; line-height: 1.65; }
+.install-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; border-top: 1px solid var(--rule); }
+.install-steps li { display: flex; align-items: flex-start; gap: 11px; padding-top: 16px; }
+.step-number {
+  display: grid;
+  flex: 0 0 28px;
+  height: 28px;
+  place-items: center;
+  border: 1px solid var(--rule);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 850;
+}
+.install-steps h3 { font-size: 15px; font-weight: 850; }
+.install-steps p { margin-top: 3px; color: var(--muted); font-size: 14px; line-height: 1.65; }
+
+.faq { display: grid; grid-template-columns: minmax(160px, .56fr) minmax(0, 1fr); gap: 27px; }
+.faq details { border-top: 1px solid var(--rule); }
+.faq details:last-child { border-bottom: 1px solid var(--rule); }
+.faq summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 55px; padding-block: 9px; cursor: pointer; font-size: 15px; font-weight: 800; list-style: none; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary svg { flex-shrink: 0; color: var(--link); }
+.faq details[open] summary svg { transform: rotate(180deg); }
+.faq details p { padding-inline-end: 21px; max-width: 60ch; color: var(--muted); font-size: 14px; line-height: 1.7; }
+.faq details .text-link { margin-bottom: 7px; }
+
+.site-footer { margin-top: 70px; padding: 20px 0 28px; border-top: 1px solid var(--rule); }
+.site-footer .brand { font-size: 17px; }
+.site-footer .brand img { width: 28px; height: 28px; }
+
+@media (max-width: 1020px) {
+  .hero-account-note { display: inline; }
+}
+
+@media (max-width: 767px) {
+  .shell { width: min(680px, calc(100% - 34px)); }
+  .brand { font-size: 18px; }
+  .faq { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 700px) {
+  html { scroll-padding-top: 116px; }
+}
+
+@media (max-width: 639px) {
+  .hero { padding-bottom: 26px; }
+  .hero h1 { max-width: 15ch; font-size: clamp(39px, 10vw, 55px); }
+  .benefit-strip { padding-block: 8px; }
+  .benefit-strip li { justify-content: flex-start; min-height: 42px; padding-block: 6px; }
+  .installer-grid, .install-steps { grid-template-columns: minmax(0, 1fr); }
+  .install-steps { gap: 5px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .download-button { transition: none; }
+}
