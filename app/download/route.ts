@@ -1,5 +1,4 @@
-import { getInstaller } from "../../lib/installer-options";
-import { isInstallerArchitecture, RELEASE_CACHE_SECONDS } from "../../lib/release";
+import { getLatestInstallers, selectInstaller, isInstallerArchitecture, RELEASE_CACHE_SECONDS } from "../../lib/release";
 
 export const revalidate = 0;
 
@@ -10,10 +9,7 @@ export async function GET(request: Request) {
     return new Response("Choose Apple Silicon (aarch64) or Intel (x64).", { status: 400, headers: noStore });
   }
 
-  const installer = await getInstaller(arch);
-  if (!installer) {
-    return new Response("The Intel installer is currently unavailable.", { status: 404, headers: noStore });
-  }
+  const installer = selectInstaller(arch, await getLatestInstallers());
 
   return new Response(null, {
     status: 302,

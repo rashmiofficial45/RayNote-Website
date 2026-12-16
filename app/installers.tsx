@@ -1,18 +1,6 @@
 import { Cpu, Download, Laptop } from "lucide-react";
-import { connection } from "next/server";
-import { getInstallerOptions } from "../lib/installer-options";
 
-type IntelStatus = Awaited<ReturnType<typeof getInstallerOptions>>["intel"];
-
-const intelDescriptions = {
-  checking: "Checking for an Intel installer…",
-  preview: "Ad-hoc signed preview. macOS may block it. Requires manual updates. Tested on Intel macOS 15.",
-  release: "Download the latest official installer for Intel Macs.",
-  unavailable: "An Intel installer is currently unavailable.",
-} satisfies Record<IntelStatus | "checking", string>;
-
-export function InstallerChoices({ intel }: { intel: IntelStatus | "checking" }) {
-  const intelAvailable = intel === "release" || intel === "preview";
+export function InstallerChoices() {
   return (
     <div className="installer-picker">
       <div className="installer-grid">
@@ -28,13 +16,10 @@ export function InstallerChoices({ intel }: { intel: IntelStatus | "checking" })
           <div className="installer-icon"><Laptop aria-hidden="true" size={23} /></div>
           <h3>Intel</h3>
           <p>For Macs with an Intel processor.</p>
-          {intelAvailable && (
-            <a className="download-button download-secondary" href="/download?arch=x64" download={intel === "preview" ? true : undefined}>
-              <Download aria-hidden="true" size={17} />
-              {intel === "preview" ? "Download Intel preview" : "Download for Intel"}
-            </a>
-          )}
-          <p className="installer-status">{intelDescriptions[intel]}</p>
+          <a className="download-button download-secondary" href="/download?arch=x64">
+            <Download aria-hidden="true" size={17} /> Download for Intel
+          </a>
+          <p className="installer-status">Update manually. This build is ad hoc signed, so macOS may block the first launch.</p>
         </article>
       </div>
       <details className="chip-help">
@@ -43,10 +28,4 @@ export function InstallerChoices({ intel }: { intel: IntelStatus | "checking" })
       </details>
     </div>
   );
-}
-
-export async function InstallerOptions() {
-  await connection();
-  const { intel } = await getInstallerOptions();
-  return <InstallerChoices intel={intel} />;
 }

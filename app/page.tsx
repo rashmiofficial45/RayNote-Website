@@ -1,13 +1,12 @@
 import ProductTour from "./product-tour";
 import BrandIcon from "./brand-icon";
-import { Suspense } from "react";
 import {
   ArrowUpRight, Download, GitFork, CirclePlay, Plus,
 } from "lucide-react";
 import NoteDemo from "./note-demo";
 import Features from "./features";
 import SiteHeader from "./site-header";
-import { InstallerChoices, InstallerOptions } from "./installers";
+import { InstallerChoices } from "./installers";
 import { RELEASES_URL } from "../lib/release";
 
 const installSteps = [
@@ -37,7 +36,7 @@ const commonQuestions = [
   },
   {
     question: "How do updates work?",
-    answer: "In an official release, open Settings → About → Software Updates to check for updates and read the release notes. Use the installer on this page to update an Intel preview build.",
+    answer: "On Apple Silicon, open Settings → About → Software Updates. On Intel, download the latest Intel installer here and replace the app in Applications.",
     link: { href: RELEASES_URL, label: "Browse releases" },
   },
 ];
@@ -73,7 +72,7 @@ export default function Home() {
                 <CirclePlay aria-hidden="true" size={19} /> View showcase
               </a>
             </div>
-            <p className="hero-meta">Free for Apple Silicon <span aria-hidden="true">·</span> <a href="#intel-installer">Intel Mac?</a></p>
+            <p className="hero-meta">Free for Mac <span aria-hidden="true">·</span> <a href="#intel-installer">Intel Mac?</a></p>
           </section>
           <section className="shell" id="preview" aria-label="Product preview">
             <NoteDemo />
@@ -105,9 +104,7 @@ export default function Home() {
               <h2 id="install-title">Get RayNote for Mac.</h2>
               <p>Free to use. No account required.</p>
             </div>
-            <Suspense fallback={<InstallerChoices intel="checking" />}>
-              <InstallerOptions />
-            </Suspense>
+            <InstallerChoices />
             <ol className="install-steps">
               {installSteps.map(({ title, text }, index) => (
                 <li key={title}>

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  FALLBACK_INSTALLER, INTEL_PREVIEW_INSTALLER, getLatestInstallers, isInstallerArchitecture, selectInstaller,
+  FALLBACK_INSTALLER, getLatestInstallers, isInstallerArchitecture, selectInstaller,
 } from "../lib/release.ts";
 
 const downloadRoot = "https://github.com/rashmiofficial45/RayNote/releases/download";
@@ -40,7 +40,7 @@ test("rejects an incomplete, unstable, or different download target", async () =
   }
 });
 
-test("disallows unknown architectures and labels an absent Intel installer unavailable", async () => {
+test("disallows unknown architectures and keeps Intel available for Apple Silicon-only releases", async () => {
   assert.equal(isInstallerArchitecture("aarch64"), true);
   assert.equal(isInstallerArchitecture("x64"), true);
   for (const invalid of ["", "X64", "x86_64", "linux", "../x64"]) {
@@ -48,8 +48,8 @@ test("disallows unknown architectures and labels an absent Intel installer unava
   }
   const available = await getLatestInstallers(async () => Response.json(release));
   assert.deepEqual(available, { aarch64: installerUrl, x64: null });
-  assert.equal(selectInstaller("x64", available, false), null);
-  assert.deepEqual(selectInstaller("aarch64", { aarch64: null, x64: intelUrl }, true), {
+  assert.deepEqual(selectInstaller("x64", available), { kind: "fallback", url: intelUrl });
+  assert.deepEqual(selectInstaller("aarch64", { aarch64: null, x64: intelUrl }), {
     kind: "fallback", url: FALLBACK_INSTALLER,
   });
 });
@@ -58,13 +58,16 @@ test("keeps a known-good installer available when GitHub is temporarily unavaila
   assert.deepEqual(await getLatestInstallers(async () => new Response(null, { status: 429 })), unavailable);
   assert.deepEqual(await getLatestInstallers(async () => { throw new Error("Network unavailable"); }), unavailable);
   assert.equal(FALLBACK_INSTALLER, `${downloadRoot}/v0.1.2/rayNote_0.1.2_aarch64.dmg`);
-  assert.deepEqual(selectInstaller("aarch64", unavailable, true), { kind: "fallback", url: FALLBACK_INSTALLER });
-  assert.equal(selectInstaller("x64", unavailable, false), null);
+  assert.deepEqual(selectInstaller("aarch64", unavailable), { kind: "fallback", url: FALLBACK_INSTALLER });
+  assert.deepEqual(selectInstaller("x64", unavailable), { kind: "fallback", url: intelUrl });
 });
 
-test("offers the local Intel preview only when present and gives the public release priority", () => {
-  assert.deepEqual(selectInstaller("x64", unavailable, true), { kind: "preview", url: INTEL_PREVIEW_INSTALLER });
-  const published = { aarch64: installerUrl, x64: intelUrl };
-  assert.deepEqual(selectInstaller("x64", published, true), { kind: "release", url: intelUrl });
-  assert.deepEqual(selectInstaller("aarch64", published, true), { kind: "release", url: installerUrl });
+test("prefers a newer published Intel build over the fallback", async () => {
+  const url = downloadRoot + "/v0.1.4/rayNote_0.1.4_x64.dmg";
+  const published = await getLatestInstallers(async () => Response.json({
+    ...release, tag_name: "v0.1.4",
+    assets: [{ ...intelInstaller, name: "rayNote_0.1.4_x64.dmg", browser_download_url: url }],
+  }));
+  assert.deepEqual(selectInstaller("x64", published), { kind: "release", url });
+  assert.deepEqual(selectInstaller("aarch64", { aarch64: installerUrl, x64: url }), { kind: "release", url: installerUrl });
 });

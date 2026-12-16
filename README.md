@@ -21,4 +21,4 @@ npm start
 
 Deploy this repository to a Next.js host that supports route handlers. `/download` defaults to Apple Silicon and `/download?arch=x64` selects Intel. The site looks for the matching installer on GitHub Releases and needs no signing key or GitHub credentials.
 
-When there is no official Intel installer, placing the verified `rayNote_0.1.2_x64.dmg` in `public/downloads/` before starting the site enables the Intel preview button. This build uses manual updates and passed a basic launch and note persistence test on Intel macOS 15, but failed Gatekeeper assessment. The local DMG is ignored by Git. Include it separately in the deployment if you want to offer the preview there.
+The Intel download falls back to the verified Intel 0.1.3 release when the GitHub API is unavailable or a newer release only includes Apple Silicon. Intel updates are manual. Keep disk images on GitHub Releases.

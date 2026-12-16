@@ -5,13 +5,13 @@ const STABLE_TAG = /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 export const RELEASES_URL = `https://github.com/${REPOSITORY}/releases`;
 export const RELEASE_CACHE_SECONDS = 300;
 export const FALLBACK_INSTALLER = `${RELEASE_DOWNLOAD}/v0.1.2/rayNote_0.1.2_aarch64.dmg`;
-export const INTEL_PREVIEW_INSTALLER = "/downloads/rayNote_0.1.2_x64.dmg";
+export const INTEL_FALLBACK_INSTALLER = `${RELEASE_DOWNLOAD}/v0.1.3/rayNote_0.1.3_x64.dmg`;
 
 export type InstallerArchitecture = "aarch64" | "x64";
 type ReleaseInstallers = Record<InstallerArchitecture, string | null>;
 
 export type Installer = {
-  kind: "release" | "fallback" | "preview";
+  kind: "release" | "fallback";
   url: string;
 };
 
@@ -65,10 +65,9 @@ export async function getLatestInstallers(fetchRelease = fetch): Promise<Release
 export function selectInstaller(
   architecture: InstallerArchitecture,
   published: ReleaseInstallers,
-  hasIntelPreview: boolean,
-): Installer | null {
+): Installer {
   const officialUrl = published[architecture];
   if (officialUrl) return { kind: "release", url: officialUrl };
-  if (architecture === "aarch64") return { kind: "fallback", url: FALLBACK_INSTALLER };
-  return hasIntelPreview ? { kind: "preview", url: INTEL_PREVIEW_INSTALLER } : null;
+  // A newer Apple Silicon-only release must not hide the last verified Intel build.
+  return { kind: "fallback", url: architecture === "x64" ? INTEL_FALLBACK_INSTALLER : FALLBACK_INSTALLER };
 }
