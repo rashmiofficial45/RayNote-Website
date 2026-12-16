@@ -1,7 +1,9 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { Archive, Command, FolderSearch, LayoutGrid, Palette, PenLine } from "lucide-react";
+import FeatureArt from "./feature-art";
+import FeatureOverview from "./feature-overview";
 import GlassTabs from "./glass-tabs";
 import styles from "./features.module.css";
 
@@ -16,7 +18,7 @@ const categories = [
       {
         title: "Summon the window",
         entries: [
-          ["Global shortcuts", "Press ⌘⇧Space or ⌘⇧N to open or hide rayNote while working in another app."],
+          ["Global shortcuts", "Press ⌘⇧Space or ⌘⇧N to open or hide RayNote while working in another app."],
           ["Always on top", "Keep your note in view above your other windows."],
           ["Menu bar access", "Open your notes, start a new note, or reach Settings from the menu bar."],
         ],
@@ -69,7 +71,7 @@ const categories = [
           ["Block controls", "Select and drag blocks to reorder a note."],
           ["Editing shortcuts", "Select, cut, copy, paste, undo, and redo with familiar Mac shortcuts."],
           ["Find and replace", "Press ⌘F to jump between matches and replace text inside the open note."],
-          ["Note footer", "See the current character count and memory use."],
+          ["Note footer", "See the character count as you type."],
         ],
       },
     ],
@@ -99,7 +101,7 @@ const categories = [
       {
         title: "Open and share links",
         entries: [
-          ["Note deep links", "Copy a link that opens a specific note in rayNote on your Mac."],
+          ["Note deep links", "Copy a link that opens a specific note in RayNote on your Mac."],
           ["Command-click links", "Open a linked note or launch a website in your preferred browser."],
           ["Link controls", "Open, copy, edit, or remove a link from its popover."],
         ],
@@ -132,7 +134,7 @@ const categories = [
         entries: [
           ["Custom shortcuts", "Remap or disable commands from Settings."],
           ["Preferred browser", "Use the system default or pick an installed browser to open web links."],
-          ["Menu bar preference", "Choose whether the rayNote menu bar icon is visible."],
+          ["Menu bar preference", "Choose whether the RayNote menu bar icon is visible."],
         ],
       },
     ],
@@ -145,7 +147,7 @@ const categories = [
       {
         title: "Keep your work local",
         entries: [
-          ["No account needed", "Open rayNote and write offline. Your notes are stored locally on your Mac."],
+          ["No account needed", "Open RayNote and write offline. Your notes are stored locally on your Mac."],
           ["Autosave and recovery", "Edits save as you type, with recovery for unsaved changes."],
           ["Storage in Finder", "See how much space notes use and open their data folder."],
         ],
@@ -162,7 +164,6 @@ const categories = [
         title: "Manage notes and updates",
         entries: [
           ["Trash and restore", "Recover or permanently delete trashed notes individually or in bulk."],
-          ["Resource usage", "See memory, CPU, and GPU usage in Settings when macOS reports them."],
           ["Software Updates", "Official builds show new versions, release notes, and download progress before restarting."],
         ],
       },
@@ -174,8 +175,17 @@ const items = [overview, ...categories];
 type Category = (typeof items)[number]["id"];
 const id = "feature-catalog";
 
-export default function FeatureCatalog({ children }: { children: ReactNode }) {
+export default function FeatureCatalog() {
   const [selectedId, setSelectedId] = useState<Category>("overview");
+
+  function selectCategory(category: Category) {
+    setSelectedId(category);
+    // A pinned switcher can be well below the start of the new panel.
+    const catalog = document.getElementById("inside-raynote");
+    if (catalog && catalog.getBoundingClientRect().top < 0) {
+      catalog.scrollIntoView({ block: "start" });
+    }
+  }
 
   function panelAttributes(panelId: Category) {
     return {
@@ -190,22 +200,27 @@ export default function FeatureCatalog({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <GlassTabs id={id} label="Feature categories" items={items} selectedId={selectedId} onSelect={setSelectedId} />
-      <div {...panelAttributes("overview")}>{children}</div>
+      <GlassTabs id={id} label="Feature categories" items={items} selectedId={selectedId} onSelect={selectCategory} />
+      <div {...panelAttributes("overview")}>
+        <FeatureOverview onExplore={topic => {
+          selectCategory(topic);
+          const tab = document.getElementById(`${id}-tab-${topic}`);
+          tab?.focus({ preventScroll: true });
+        }} />
+      </div>
       {categories.map(category => (
         <div key={category.id} {...panelAttributes(category.id)}>
           <div className={styles.catalogGrid}>
-            {category.groups.map(group => (
+            {category.groups.map((group, index) => (
               <article key={group.title} className={styles.catalogCard}>
+                <FeatureArt topic={category.id} index={index} />
                 <h3>{group.title}</h3>
-                <dl>
-                  {group.entries.map(([name, description]) => (
-                    <div key={name}>
-                      <dt>{name}</dt>
-                      <dd>{description}</dd>
-                    </div>
-                  ))}
-                </dl>
+                {group.entries.map(([name, description]) => (
+                  <details key={name}>
+                    <summary>{name}</summary>
+                    <p>{description}</p>
+                  </details>
+                ))}
               </article>
             ))}
           </div>

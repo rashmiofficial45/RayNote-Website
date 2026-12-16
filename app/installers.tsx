@@ -6,7 +6,7 @@ type IntelStatus = Awaited<ReturnType<typeof getInstallerOptions>>["intel"];
 
 const intelDescriptions = {
   checking: "Checking for an Intel installer…",
-  preview: "Preview build with manual updates. Intel Mac testing is pending.",
+  preview: "Ad-hoc signed preview. macOS may block it. Requires manual updates. Tested on Intel macOS 15.",
   release: "Download the latest official installer for Intel Macs.",
   unavailable: "An Intel installer is currently unavailable.",
 } satisfies Record<IntelStatus | "checking", string>;

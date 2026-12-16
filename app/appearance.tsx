@@ -1,7 +1,10 @@
 "use client";
 
+import { themeChoice } from "../lib/theme-choice";
+
 import { Moon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
+import moonIcon from "../public/raynote-icon-dark.png";
 import styles from "./appearance.module.css";
 
 const storageKey = "raynote-site-theme";
@@ -40,9 +43,27 @@ export default function Appearance() {
     };
   }, []);
 
-  function choose(theme: Theme) {
-    document.documentElement.dataset.theme = theme;
-    setSelected(theme);
+  useEffect(() => {
+    if (!selected) return;
+    const favicon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    if (favicon) {
+      // Keep Next's content-hashed light icon URL when switching back.
+      favicon.dataset.lightIcon ??= favicon.href;
+      favicon.href = selected === "dark" ? moonIcon.src : favicon.dataset.lightIcon;
+    }
+  }, [selected]);
+
+  function choose(clicked: Theme) {
+    const theme = themeChoice(selected, clicked);
+    const apply = () => {
+      document.documentElement.dataset.theme = theme;
+      setSelected(theme);
+    };
+    if (document.startViewTransition && matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+      document.startViewTransition(apply);
+    } else {
+      apply();
+    }
     try {
       window.localStorage.setItem(storageKey, theme);
     } catch {

@@ -46,7 +46,13 @@ export default function GlassTabs<Id extends string>({
 
   return (
     <div className={styles.viewport} data-grid={grid}>
-      <div className={styles.track} role="tablist" aria-label={label}>
+      <div className={styles.track} role="tablist" aria-label={label}
+        onPointerMove={event => {
+          if (event.pointerType !== "mouse") return;
+          const track = event.currentTarget;
+          const x = event.clientX - track.getBoundingClientRect().left;
+          track.style.setProperty("--glint", x + "px");
+        }}>
         <span className={styles.indicator} aria-hidden="true" style={indicatorPosition} />
         {items.map(({ id: tabId, label: tabLabel, Icon }, index) => (
           <button

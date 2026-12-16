@@ -2,30 +2,50 @@
   width: fit-content;
   max-width: 100%;
   margin-inline: auto;
-  padding: 2px;
-  overflow-x: auto;
+  padding: 3px;
+  overflow: visible;
   scrollbar-width: thin;
   scrollbar-color: var(--glass-edge, var(--rule)) transparent;
 }
 
 .track {
-  isolation: isolate;
+  position: relative;
+  z-index: 0;
   display: grid;
   grid-auto-columns: 1fr;
   width: max-content;
   padding: 4px;
   border: 1px solid var(--glass-edge, var(--rule));
   border-radius: 999px;
-  background: var(--surface);
-  box-shadow: var(--glass-rim);
+  background:var(--glass-surface);
+  border-color:var(--glass-outline);
+  box-shadow:var(--glass-depth);
 }
-
-@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  .track {
-    background: var(--glass-surface);
-    -webkit-backdrop-filter: blur(16px) saturate(145%);
-    backdrop-filter: blur(16px) saturate(145%);
+.track::before {
+  content:"";
+  position:absolute;
+  inset:-1px;
+  border-radius:inherit;
+  z-index:-2;
+  pointer-events:none;
+  background:var(--glass-shine);
+  -webkit-backdrop-filter:var(--glass-filter);
+  backdrop-filter:var(--glass-lens);
+}
+.viewport[data-grid] {
+  position:sticky;
+  top:calc(var(--nav-height) + 6px);
+  z-index:4;
+  scroll-margin-top:10px;
+}
+@media (max-height:540px) {
+  .viewport[data-grid] { position:relative; top:0; }
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .track:hover::before {
+    background:radial-gradient(135px 65px at var(--glint,50%) 0%, light-dark(#ffffffcc,#ffffff30), transparent),var(--glass-shine);
   }
+  .track:active .indicator { scale:1.035 1.06; }
 }
 
 .indicator {
@@ -36,7 +56,9 @@
   background: var(--glass-selected, var(--surface-subtle));
   box-shadow: var(--glass-rim);
   transform: translateX(var(--indicator-x));
-  transition: transform 230ms var(--ease-glass, cubic-bezier(.22, 1, .36, 1));
+  -webkit-backdrop-filter:var(--glass-filter);
+  backdrop-filter:var(--glass-lens);
+  transition: scale 180ms var(--ease-glass), transform 290ms var(--ease-glass, cubic-bezier(.22, 1, .36, 1));
   pointer-events: none;
 }
 
@@ -50,20 +72,24 @@
   min-height: 44px;
   padding-inline: 14px;
   border-radius: 999px;
-  color: var(--muted);
+  color: var(--ink);
   font-size: 13px;
   font-weight: 760;
+  text-shadow: 0 0 4px var(--canvas), 0 1px 2px var(--canvas);
   white-space: nowrap;
   cursor: pointer;
 }
 
 .tab svg { flex: none; }
-.tab:hover { color: var(--ink); }
+@media (hover: hover) and (pointer: fine) {
+  .tab:not([aria-selected="true"]):hover {
+    background: color-mix(in srgb, var(--ink) 4%, transparent);
+  }
+}
 .tab[aria-selected="true"] { color: var(--glass-selected-ink, var(--ink)); }
 .tab:focus-visible { outline: 2px solid var(--focus); outline-offset: -3px; }
 
-.viewport[data-grid] .track { border-radius: 18px; }
-.viewport[data-grid] :is(.tab, .indicator) { border-radius: 14px; }
+
 
 @media (max-width: 850px) {
   .tab { padding-inline: 8px; gap: 4px; font-size: 12px; }
@@ -72,6 +98,8 @@
 
 @media (max-width: 700px) {
   .viewport[data-grid] { width: 100%; }
+  .viewport[data-grid] .track { border-radius:22px; }
+  .viewport[data-grid] :is(.tab,.indicator) { border-radius:17px; }
   .viewport[data-grid] .track {
     width: 100%;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -99,6 +127,16 @@
   .indicator { transition: none; }
 }
 
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .track { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+@media (min-width:701px) and (max-width:940px) {
+  .viewport[data-grid] .track { grid-template-columns: repeat(6,minmax(0,1fr)); width:100%; }
+  .viewport[data-grid] { width:100%; }
+  .viewport[data-grid] .tab svg { display:none; }
+}
+@media (prefers-reduced-transparency:reduce), (prefers-contrast:more) {
+  .indicator { background:var(--surface-subtle); border-color:var(--muted); }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .track:hover::before { background:none; }
 }
