@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Check, Copy, Download, Terminal } from "lucide-react";
 import { RELEASES_URL } from "../lib/release";
 
-const brewCommand = "brew update && brew install --cask --force rashmiofficial45/raynote/raynote";
+const brewCommand = 'HOMEBREW_NO_AUTO_UPDATE=1 brew tap rashmiofficial45/raynote && git -C "$(brew --repo rashmiofficial45/raynote)" pull --ff-only && HOMEBREW_NO_AUTO_UPDATE=1 brew install --cask --force rashmiofficial45/raynote/raynote';
 
 export function InstallerChoices() {
   const [copy, setCopy] = useState<"idle" | "copied" | "failed">("idle");
@@ -32,7 +32,7 @@ export function InstallerChoices() {
       </div>
       <section id="manual-update" className="manual-update" aria-labelledby="manual-title">
         <h3 id="manual-title"><Terminal size={18} aria-hidden="true" /> Update manually with Homebrew</h3>
-        <p>Copy the command, quit RayNote, then paste it into Terminal. Homebrew replaces the app in Applications and keeps your notes.</p>
+        <p>Copy the command, quit RayNote, then paste it into Terminal. This refreshes only the RayNote tap and replaces the app in Applications. Your notes stay on your Mac.</p>
         <div className="brew-command">
           <code>{brewCommand.split(" ").map((word, index) =>
             <span key={index}>{index > 0 && " "}<span className="brew-word">{word}</span></span>
@@ -46,7 +46,7 @@ export function InstallerChoices() {
           {copy === "failed" && <p>Select the command and press ⌘C to copy it.</p>}
           {copy === "copied" && <span className="sr-only">Command copied</span>}
         </div>
-        <p>No Homebrew? <a className="text-link" href={`${RELEASES_URL}/latest`}>Download the latest release</a></p>
+        <p>No Homebrew? <a className="text-link" href="/download">Download the latest DMG</a></p>
       </section>
     </div>
   );
