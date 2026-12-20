@@ -1,6 +1,6 @@
 # RayNote download site
 
-A Next.js and Tailwind CSS site for RayNote with separate Apple Silicon and Intel download choices. The interactive preview uses sample notes in the browser.
+A Next.js and Tailwind CSS site for RayNote with a universal installer for Apple Silicon and Intel. The interactive preview uses sample notes in the browser.
 
 ## Run locally
 
@@ -19,6 +19,8 @@ npm run build
 npm start
 ```
 
-Deploy this repository to a Next.js host that supports route handlers. `/download` defaults to Apple Silicon and `/download?arch=x64` selects Intel. The site looks for the matching installer on GitHub Releases and needs no signing key or GitHub credentials.
+## Downloads
 
-The Intel download falls back to the verified Intel 0.1.3 release when the GitHub API is unavailable or a newer release only includes Apple Silicon. Intel updates are manual. Keep disk images on GitHub Releases.
+Deploy to a Next.js host that supports route handlers. Both download buttons and existing `?arch=aarch64` and `?arch=x64` bookmarks use `/download`. It redirects to [the latest stable universal installer](https://github.com/rashmiofficial45/RayNote/releases/latest/download/rayNote.dmg) without caching the redirect or querying the GitHub API.
+
+The RayNote release workflow must attach `rayNote.dmg` before marking each stable release latest. The website never substitutes an older build. If GitHub is unavailable, retry later or check the [release page](https://github.com/rashmiofficial45/RayNote/releases/latest).
