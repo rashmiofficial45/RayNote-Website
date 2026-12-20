@@ -5,7 +5,7 @@ import GlassFilters from "./glass-filters";
 
 export const metadata: Metadata = {
   title: "RayNote — Floating notes for Mac",
-  description: "A free floating notebook for macOS. Capture thoughts from any app and keep your notes on your Mac. Choose an Apple Silicon or Intel installer.",
+  description: "A free floating notebook for macOS. Capture thoughts from any app and keep your notes on your Mac. One download for Apple Silicon and Intel Macs.",
   openGraph: {
     title: "RayNote — Floating notes for Mac",
     description: "Capture a thought without leaving what you’re working on.",

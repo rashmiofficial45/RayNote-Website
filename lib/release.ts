@@ -4,8 +4,12 @@ const STABLE_TAG = /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 
 export const RELEASES_URL = `https://github.com/${REPOSITORY}/releases`;
 export const RELEASE_CACHE_SECONDS = 300;
-export const FALLBACK_INSTALLER = `${RELEASE_DOWNLOAD}/v0.1.2/rayNote_0.1.2_aarch64.dmg`;
-export const INTEL_FALLBACK_INSTALLER = `${RELEASE_DOWNLOAD}/v0.1.3/rayNote_0.1.3_x64.dmg`;
+// The two v0.1.6 DMGs have identical SHA-256 digests and contain both slices.
+// Never assume that a future architecture-specific release is universal.
+export const UNIVERSAL_VERSION = "0.1.6";
+const releaseBase = `${RELEASE_DOWNLOAD}/v${UNIVERSAL_VERSION}/rayNote_${UNIVERSAL_VERSION}`;
+export const FALLBACK_INSTALLER = `${releaseBase}_aarch64.dmg`;
+export const INTEL_FALLBACK_INSTALLER = `${releaseBase}_x64.dmg`;
 
 export type InstallerArchitecture = "aarch64" | "x64";
 type ReleaseInstallers = Record<InstallerArchitecture, string | null>;
@@ -20,6 +24,7 @@ const NO_INSTALLERS: ReleaseInstallers = { aarch64: null, x64: null };
 type ReleaseAsset = {
   name?: string;
   state?: string;
+  digest?: string;
   browser_download_url?: string;
 };
 
@@ -34,7 +39,7 @@ export function isInstallerArchitecture(value: string): value is InstallerArchit
   return value === "aarch64" || value === "x64";
 }
 
-export async function getLatestInstallers(fetchRelease = fetch): Promise<ReleaseInstallers> {
+export async function getLatestInstallers(fetchRelease = fetch, { universal = false } = {}): Promise<ReleaseInstallers> {
   try {
     const response = await fetchRelease(`https://api.github.com/repos/${REPOSITORY}/releases/latest`, {
       headers: { Accept: "application/vnd.github+json" },
@@ -49,14 +54,21 @@ export async function getLatestInstallers(fetchRelease = fetch): Promise<Release
         !Array.isArray(release.assets)) return NO_INSTALLERS;
 
     const { assets, tag_name: tag } = release;
+    // A stale API cache must not send existing bookmarks to an older build.
+    if (tag.slice(1).localeCompare(UNIVERSAL_VERSION, "en", { numeric: true }) < 0) return NO_INSTALLERS;
+
     function findInstaller(architecture: InstallerArchitecture) {
       const name = `rayNote_${tag.slice(1)}_${architecture}.dmg`;
       const url = `${RELEASE_DOWNLOAD}/${tag}/${name}`;
-      return assets.some(asset =>
+      return assets.find(asset =>
         asset?.name === name && asset.state === "uploaded" && asset.browser_download_url === url,
-      ) ? url : null;
+      );
     }
-    return { aarch64: findInstaller("aarch64"), x64: findInstaller("x64") };
+    const arm = findInstaller("aarch64");
+    const intel = findInstaller("x64");
+    if (universal && (!arm?.digest || !/^sha256:[a-f0-9]{64}$/.test(arm.digest) ||
+        arm.digest !== intel?.digest)) return NO_INSTALLERS;
+    return { aarch64: arm?.browser_download_url ?? null, x64: intel?.browser_download_url ?? null };
   } catch {
     return NO_INSTALLERS;
   }

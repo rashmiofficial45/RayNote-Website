@@ -10,7 +10,7 @@ import { InstallerChoices } from "./installers";
 import { RELEASES_URL } from "../lib/release";
 
 const installSteps = [
-  { title: "Download the disk image", text: "Choose the installer for your Mac’s chip or processor." },
+  { title: "Download the disk image", text: "Download the same DMG for Apple Silicon or Intel. Check the release notes before opening it." },
   { title: "Move RayNote to Applications", text: "Open the downloaded DMG and drag RayNote into the Applications folder." },
   { title: "Open RayNote and start writing", text: "Launch RayNote from Applications. Press ⌘⇧Space to call it up whenever you need it." },
 ];
@@ -26,18 +26,18 @@ const commonQuestions = [
   },
   {
     question: "Which Macs can run RayNote?",
-    answer: "Choose Apple Silicon if About This Mac says Chip and lists an Apple M-series model. Choose Intel if it says Processor and lists Intel. See the system requirements for tested configurations.",
+    answer: "The universal download includes Apple Silicon and Intel versions. I tested the app on Apple Silicon. Intel hardware still needs hands-on testing.",
     link: { href: "https://github.com/rashmiofficial45/RayNote#5-macos-system-requirements", label: "System requirements" },
   },
   {
     question: "What if macOS blocks the first launch?",
-    answer: "After opening the app from Applications, go to System Settings → Privacy & Security. If you downloaded RayNote from its official release and trust the source, select Open Anyway and confirm.",
+    answer: "This build is ad hoc signed and hasn’t been notarized by Apple. If macOS blocks it, you can try the browser demo without installing anything. Keep your security settings in place.",
     link: { href: "https://support.apple.com/en-us/102445", label: "Apple’s instructions" },
   },
   {
     question: "How do updates work?",
-    answer: "On Apple Silicon, open Settings → About → Software Updates. On Intel, download the latest Intel installer here and replace the app in Applications.",
-    link: { href: RELEASES_URL, label: "Browse releases" },
+    answer: "Open Settings → About → Software Updates. You can also update from Terminal with Homebrew or download the disk image below.",
+    link: { href: "#manual-update", label: "Update manually" },
   },
 ];
 
@@ -65,14 +65,14 @@ export default function Home() {
             <h1 id="hero-title">Notes that float.</h1>
             <p className="hero-summary">Press <kbd aria-label="Command Shift Space">⌘ ⇧ Space</kbd> to open a note over any app. <br />Write offline and save automatically on your Mac.</p>
             <div className="hero-actions">
-              <a className="download-button" href="/download?arch=aarch64">
+              <a className="download-button" href="/download">
                 <Download aria-hidden="true" size={18} /> Download for Mac
               </a>
               <a className="tour-button" href="#walkthrough">
                 <CirclePlay aria-hidden="true" size={19} /> View showcase
               </a>
             </div>
-            <p className="hero-meta">Free for Mac <span aria-hidden="true">·</span> <a href="#intel-installer">Intel Mac?</a></p>
+            <p className="hero-meta">Apple Silicon + Intel <span aria-hidden="true">·</span> <a href="#install">First launch and signing</a> <span aria-hidden="true">·</span> <a href="#manual-update">Manual update</a></p>
           </section>
           <section className="shell" id="preview" aria-label="Product preview">
             <NoteDemo />

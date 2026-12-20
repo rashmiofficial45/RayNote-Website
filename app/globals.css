@@ -259,7 +259,7 @@ section[id], #inside-raynote, #after-tour, .installer-card { scroll-margin-top: 
   -webkit-backdrop-filter: var(--glass-filter);
   backdrop-filter: var(--glass-lens);
 }
-.download-button:not(.download-secondary) {
+.download-button {
   color:var(--canvas);
   background-color:var(--button-tint);
   border-color:light-dark(#12152088,#ffffffbd);
@@ -267,7 +267,7 @@ section[id], #inside-raynote, #after-tour, .installer-card { scroll-margin-top: 
 @media (hover:hover) {
   .download-button:hover, .tour-button:hover { transform: translateY(-2px); }
   .download-button:hover { background-color: var(--button-tint); }
-  .tour-button:hover, .download-secondary:hover { background-color: var(--glass-surface); }
+  .tour-button:hover { background-color: var(--glass-surface); }
 }
 .download-button:active, .tour-button:active { transform: scale(.98); }
 .hero-meta {
@@ -330,19 +330,57 @@ section[id], #inside-raynote, #after-tour, .installer-card { scroll-margin-top: 
 .section-heading img { margin: 0 auto 17px; }
 .section-heading > p { margin-top: 13px; font-size: 19px; color: var(--muted); }
 .installer-picker { width: min(100%, 850px); margin: 48px auto; }
-.installer-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .installer-card { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 12px 18px; }
-.installer-card + .installer-card { border-left: 1px solid var(--rule); }
+.manual-update {
+  max-width: 670px;
+  margin: 24px auto 0;
+  padding: clamp(16px, 3vw, 24px);
+  background: var(--surface-subtle);
+  color: var(--ink);
+  border-radius: 22px;
+  text-align: left;
+}
+.manual-update h3, .brew-command, .brew-command button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.manual-update h3 { font-size: 16px; font-weight: 700; letter-spacing: -.025em; }
+.manual-update h3 svg { flex: none; }
+.manual-update p { margin-top: 8px; font-size: 14px; line-height: 1.55; color: var(--muted); }
+.brew-command {
+  margin: 14px 0;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--surface);
+  flex-wrap: wrap;
+}
+.brew-command code {
+  flex: 1 1 33ch;
+  min-width: 0;
+  user-select: all;
+  -webkit-user-select: all;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.brew-word { display: inline-block; max-width: 100%; vertical-align: top; }
+.brew-command button {
+  min-height: 40px;
+  padding: 0 14px;
+  color: var(--glass-selected-ink);
+  background: var(--glass-selected);
+  box-shadow: var(--glass-rim);
+  border-radius: 99px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 650;
+}
 .installer-card:target { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 16px; }
-.installer-icon svg { width: 30px; height: 30px; }
-.installer-card h3 { margin: 10px 0 5px; font-size: 24px; font-weight: 750; letter-spacing: -.04em; }
 .installer-card p { color: var(--muted); font-size: 15px; line-height: 1.55; }
 .installer-card .download-button { margin-top: 22px; }
 
-.installer-card .installer-status { margin-top: 12px; max-width: 36ch; font-size: 13px; }
-.chip-help { margin: 20px auto 0; text-align: center; color: var(--muted); font-size: 15px; }
-.chip-help summary { display: list-item; width: fit-content; margin: auto; padding-block: 12px; cursor: pointer; color: var(--link); font-weight: 670; }
-.chip-help p { max-width: 65ch; margin: auto; line-height: 1.65; }
+.installer-card .installer-status { margin-top: 12px; max-width: 56ch; font-size: 13px; }
 .install-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; border-top: 1px solid var(--rule); padding-top: 40px; }
 .install-steps li { display: flex; gap: 14px; }
 .step-number {
@@ -390,8 +428,6 @@ section[id], #inside-raynote, #after-tour, .installer-card { scroll-margin-top: 
   .hero-actions a { min-height: 46px; font-size: 14px; gap: 6px; padding: 10px 13px; }
   .hero-actions svg { width: 16px; }
   .hero-meta { font-size: 12px; }
-  .installer-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .installer-card + .installer-card { border: 0; border-top: 1px solid var(--rule); padding-top: 28px; }
   .installer-picker { margin-block: 24px 36px; }
 }
 @media (max-width: 375px) {

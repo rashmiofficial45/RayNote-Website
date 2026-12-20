@@ -1,31 +1,53 @@
-import { Cpu, Download, Laptop } from "lucide-react";
+"use client";
+
+import { useState } from "react";
+import { Check, Copy, Download, Terminal } from "lucide-react";
+import { RELEASES_URL } from "../lib/release";
+
+const brewCommand = "brew update && brew install --cask --force rashmiofficial45/raynote/raynote";
 
 export function InstallerChoices() {
+  const [copy, setCopy] = useState<"idle" | "copied" | "failed">("idle");
+
+  async function copyCommand() {
+    try {
+      await navigator.clipboard.writeText(brewCommand);
+      setCopy("copied");
+    } catch {
+      setCopy("failed");
+    }
+  }
+
   return (
     <div className="installer-picker">
-      <div className="installer-grid">
-        <article className="installer-card">
-          <div className="installer-icon"><Cpu aria-hidden="true" size={23} /></div>
-          <h3>Apple Silicon</h3>
-          <p>For Macs with an Apple M-series chip.</p>
-          <a className="download-button" href="/download?arch=aarch64">
-            <Download aria-hidden="true" size={17} /> Download for Apple Silicon
-          </a>
-        </article>
-        <article className="installer-card" id="intel-installer">
-          <div className="installer-icon"><Laptop aria-hidden="true" size={23} /></div>
-          <h3>Intel</h3>
-          <p>For Macs with an Intel processor.</p>
-          <a className="download-button download-secondary" href="/download?arch=x64">
-            <Download aria-hidden="true" size={17} /> Download for Intel
-          </a>
-          <p className="installer-status">Update manually. This build is ad hoc signed, so macOS may block the first launch.</p>
-        </article>
+      <div className="installer-card" id="intel-installer">
+        <p>One universal installer for Apple Silicon and Intel Macs.</p>
+        <a className="download-button" href="/download">
+          <Download aria-hidden="true" size={17} /> Download for Mac
+        </a>
+        <p className="installer-status">
+          Ad hoc signed. Apple hasn’t notarized this build, so macOS may block it.
+          {" "}<a className="text-link" href={`${RELEASES_URL}/latest`}>Release notes and checksums</a>
+        </p>
       </div>
-      <details className="chip-help">
-        <summary>Which installer should I use?</summary>
-        <p>Open the Apple menu and choose <strong>About This Mac</strong>. If it lists a <strong>Chip</strong> from the Apple M series, choose Apple Silicon. If it lists an Intel <strong>Processor</strong>, choose Intel.</p>
-      </details>
+      <section id="manual-update" className="manual-update" aria-labelledby="manual-title">
+        <h3 id="manual-title"><Terminal size={18} aria-hidden="true" /> Update manually with Homebrew</h3>
+        <p>Copy the command, quit RayNote, then paste it into Terminal. Homebrew replaces the app in Applications and keeps your notes.</p>
+        <div className="brew-command">
+          <code>{brewCommand.split(" ").map((word, index) =>
+            <span key={index}>{index > 0 && " "}<span className="brew-word">{word}</span></span>
+          )}</code>
+          <button type="button" onClick={copyCommand} aria-label="Copy Homebrew update command">
+            {copy === "copied" ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
+            {copy === "copied" ? "Copied" : "Copy"}
+          </button>
+        </div>
+        <div role="status">
+          {copy === "failed" && <p>Select the command and press ⌘C to copy it.</p>}
+          {copy === "copied" && <span className="sr-only">Command copied</span>}
+        </div>
+        <p>No Homebrew? <a className="text-link" href={`${RELEASES_URL}/latest`}>Download the latest release</a></p>
+      </section>
     </div>
   );
 }

@@ -3,13 +3,13 @@ import { getLatestInstallers, selectInstaller, isInstallerArchitecture, RELEASE_
 export const revalidate = 0;
 
 export async function GET(request: Request) {
-  const arch = new URL(request.url).searchParams.get("arch") ?? "aarch64";
+  const arch = new URL(request.url).searchParams.get("arch");
   const noStore = { "Cache-Control": "no-store" };
-  if (!isInstallerArchitecture(arch)) {
+  if (arch !== null && !isInstallerArchitecture(arch)) {
     return new Response("Choose Apple Silicon (aarch64) or Intel (x64).", { status: 400, headers: noStore });
   }
 
-  const installer = selectInstaller(arch, await getLatestInstallers());
+  const installer = selectInstaller(arch ?? "aarch64", await getLatestInstallers(fetch, { universal: arch === null }));
 
   return new Response(null, {
     status: 302,
