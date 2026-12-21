@@ -323,64 +323,55 @@ section[id], #inside-raynote, #after-tour, .installer-card { scroll-margin-top: 
 .faq details .text-link { margin-block: 5px 10px; }
 
 .install {
-  padding-block: clamp(60px, 7vw, 106px);
-  background: linear-gradient(180deg, light-dark(#ecf2fa, #111623),var(--surface-subtle));
+  padding-block: clamp(48px, 5vw, 80px);
+  background: linear-gradient(180deg, light-dark(#ecf2fa, #111623), var(--surface-subtle));
 }
 .section-heading { text-align: center; }
 .section-heading img { margin: 0 auto 17px; }
-.section-heading > p { margin-top: 13px; font-size: 19px; color: var(--muted); }
-.installer-picker { width: min(100%, 850px); margin: 48px auto; }
-.installer-card { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 12px 18px; }
-.manual-update {
-  max-width: 670px;
-  margin: 24px auto 0;
-  padding: clamp(16px, 3vw, 24px);
-  background: var(--surface-subtle);
-  color: var(--ink);
-  border-radius: 22px;
-  text-align: left;
+.section-heading > p {
+  margin-top: 13px;
+  font-size: clamp(16px, 1.5vw, 19px);
+  color: var(--muted);
+  text-wrap: balance;
 }
-.manual-update h3, .brew-command, .brew-command button {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-.manual-update h3 { font-size: 16px; font-weight: 700; letter-spacing: -.025em; }
-.manual-update h3 svg { flex: none; }
-.manual-update p { margin-top: 8px; font-size: 14px; line-height: 1.55; color: var(--muted); }
-.brew-command {
-  margin: 14px 0;
-  padding: 10px 12px;
-  border-radius: 14px;
-  background: var(--surface);
-  flex-wrap: wrap;
-}
-.brew-command code {
-  flex: 1 1 33ch;
-  min-width: 0;
-  user-select: all;
-  -webkit-user-select: all;
-  overflow-wrap: anywhere;
-  font-size: 13px;
-  line-height: 1.65;
-}
-.brew-word { display: inline-block; max-width: 100%; vertical-align: top; }
-.brew-command button {
-  min-height: 40px;
-  padding: 0 14px;
-  color: var(--glass-selected-ink);
-  background: var(--glass-selected);
-  box-shadow: var(--glass-rim);
-  border-radius: 99px;
-  cursor: pointer;
-  font-size: 13px;
-  font-weight: 650;
-}
+.installer-picker { margin: 28px auto 44px; }
+.installer-card { text-align: center; }
+.installer-card .download-button { padding-inline: 28px; font-size: 16px; min-height: 52px; }
 .installer-card:target { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 16px; }
-.installer-card p { color: var(--muted); font-size: 15px; line-height: 1.55; }
-.installer-card .download-button { margin-top: 22px; }
-
-.installer-card .installer-status { margin-top: 12px; max-width: 56ch; font-size: 13px; }
+.installer-status { margin-top: 14px; color: var(--muted); font-size: 13px; line-height: 1.65; }
+.installer-status a {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--link);
+  font-weight: 700;
+}
+.installer-status a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.manual-update {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 16px;
+  max-width: 680px;
+  margin: 34px auto 0;
+  padding: 20px 22px;
+  border-radius: 24px;
+  background: var(--glass-surface);
+  box-shadow: inset 0 0 0 1px var(--glass-outline), 0 8px 30px -20px var(--shadow);
+}
+.terminal-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  color: white;
+  border-radius: 12px;
+  background: linear-gradient(155deg, #414651, #17191f 75%);
+  box-shadow: inset 0 1px 2px #ffffff52, 0 3px 8px -3px var(--shadow);
+}
+.manual-update h3 { font-size: 16px; font-weight: 740; letter-spacing: -.025em; }
+.manual-update p { margin-top: 4px; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.manual-update button { min-width: 162px; min-height: 44px; font-size: 14px; padding-inline: 16px; cursor: pointer; }
 .install-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; border-top: 1px solid var(--rule); padding-top: 40px; }
 .install-steps li { display: flex; gap: 14px; }
 .step-number {
@@ -413,7 +404,10 @@ section[id], #inside-raynote, #after-tour, .installer-card { scroll-margin-top: 
   .hero-summary { max-width: 455px; }
   .faq, .install-steps { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .hero h1 { font-size: clamp(38px, 11.3vw, 64px); }
-  .installer-card { padding-inline: 8px; }
+  .manual-update { grid-template-columns: auto 1fr; gap: 15px 12px; max-width: 465px; padding: 18px; }
+  .manual-update button { grid-column: 1 / -1; width: 100%; }
+  .terminal-icon { width: 36px; height: 36px; border-radius: 10px; }
+  .manual-update h3 { font-size: 15px; }
   .site-footer { gap: 5px; }
 }
 @media (max-width: 660px) {

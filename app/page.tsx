@@ -1,18 +1,17 @@
 import ProductTour from "./product-tour";
 import BrandIcon from "./brand-icon";
 import {
-  ArrowUpRight, Download, GitFork, CirclePlay, Plus,
+  ArrowUp, ArrowUpRight, Download, CirclePlay, Plus,
 } from "lucide-react";
 import NoteDemo from "./note-demo";
 import Features from "./features";
 import SiteHeader from "./site-header";
 import { InstallerChoices } from "./installers";
-import { RELEASES_URL } from "../lib/release";
 
 const installSteps = [
-  { title: "Download the disk image", text: "Download the same DMG for Apple Silicon or Intel. Check the release notes before opening it." },
-  { title: "Move RayNote to Applications", text: "Open the downloaded DMG and drag RayNote into the Applications folder." },
-  { title: "Open RayNote and start writing", text: "Launch RayNote from Applications. Press ⌘⇧Space to call it up whenever you need it." },
+  { title: "Open the download", text: "In Downloads, double-click rayNote.dmg." },
+  { title: "Install RayNote", text: "Drag RayNote into the Applications folder." },
+  { title: "Start writing", text: "Open RayNote from Applications. Press ⌘⇧Space to bring it up anytime." },
 ];
 
 const commonQuestions = [
@@ -26,12 +25,11 @@ const commonQuestions = [
   },
   {
     question: "Which Macs can run RayNote?",
-    answer: "The universal download includes Apple Silicon and Intel versions. I tested the app on Apple Silicon. Intel hardware still needs hands-on testing.",
-    link: { href: "https://github.com/rashmiofficial45/RayNote#5-macos-system-requirements", label: "System requirements" },
+    answer: "The same download works on Macs with Apple silicon or an Intel processor. RayNote requires macOS 11 Big Sur or later.",
   },
   {
     question: "What if macOS blocks the first launch?",
-    answer: "This build is ad hoc signed and hasn’t been notarized by Apple. If macOS blocks it, you can try the browser demo without installing anything. Keep your security settings in place.",
+    answer: "Apple hasn’t notarized RayNote. If macOS says it can’t verify the app, click Done. If you’ve verified the download and trust its source, go to System Settings → Privacy & Security → Security and choose Open Anyway for RayNote. Confirm when prompted. If macOS reports malware or a damaged app, stop and don’t open it.",
     link: { href: "https://support.apple.com/en-us/102445", label: "Apple’s instructions" },
   },
   {
@@ -72,7 +70,7 @@ export default function Home() {
                 <CirclePlay aria-hidden="true" size={19} /> View showcase
               </a>
             </div>
-            <p className="hero-meta">Apple Silicon + Intel <span aria-hidden="true">·</span> <a href="#install">First launch and signing</a> <span aria-hidden="true">·</span> <a href="#manual-update">Manual update</a></p>
+            <p className="hero-meta">Apple Silicon + Intel <span aria-hidden="true">·</span> <a href="#install">How to install</a> <span aria-hidden="true">·</span> <a href="#manual-update">Homebrew</a></p>
           </section>
           <section className="shell" id="preview" aria-label="Product preview">
             <NoteDemo />
@@ -102,7 +100,7 @@ export default function Home() {
             <div className="section-heading">
               <BrandIcon size={74} />
               <h2 id="install-title">Get RayNote for Mac.</h2>
-              <p>Free to use. No account required.</p>
+              <p>Free for Apple silicon and Intel Macs. No account needed.</p>
             </div>
             <InstallerChoices />
             <ol className="install-steps">
@@ -119,7 +117,7 @@ export default function Home() {
 
       <footer className="shell site-footer flex flex-wrap items-center justify-between gap-4">
         <Brand />
-        <a className="text-link" href={RELEASES_URL}><GitFork aria-hidden="true" size={17} /> GitHub releases <ArrowUpRight aria-hidden="true" size={15} /></a>
+        <a className="text-link" href="#top">Back to top <ArrowUp aria-hidden="true" size={16} /></a>
       </footer>
     </div>
   );

@@ -1,13 +1,18 @@
 "use client";
 
-import { useState } from "react";
-import { Check, Copy, Download, Terminal } from "lucide-react";
-import { RELEASES_URL } from "../lib/release";
+import { useEffect, useState } from "react";
+import { ArrowUpRight, Check, Copy, Download, Terminal } from "lucide-react";
 
 const brewCommand = 'HOMEBREW_NO_AUTO_UPDATE=1 brew tap rashmiofficial45/raynote && git -C "$(brew --repo rashmiofficial45/raynote)" pull --ff-only && HOMEBREW_NO_AUTO_UPDATE=1 brew install --cask --force rashmiofficial45/raynote/raynote';
 
 export function InstallerChoices() {
   const [copy, setCopy] = useState<"idle" | "copied" | "failed">("idle");
+
+  useEffect(() => {
+    if (copy !== "copied") return;
+    const reset = window.setTimeout(() => setCopy("idle"), 6000);
+    return () => window.clearTimeout(reset);
+  }, [copy]);
 
   async function copyCommand() {
     try {
@@ -21,32 +26,30 @@ export function InstallerChoices() {
   return (
     <div className="installer-picker">
       <div className="installer-card" id="intel-installer">
-        <p>One universal installer for Apple Silicon and Intel Macs.</p>
         <a className="download-button" href="/download">
-          <Download aria-hidden="true" size={17} /> Download for Mac
+          <Download aria-hidden="true" size={18} /> Download for Mac
         </a>
         <p className="installer-status">
-          Ad hoc signed. Apple hasn’t notarized this build, so macOS may block it.
-          {" "}<a className="text-link" href={`${RELEASES_URL}/latest`}>Release notes and checksums</a>
+          Apple hasn’t notarized RayNote.{" "}
+          <a href="https://support.apple.com/en-us/102445">
+            First launch help <ArrowUpRight aria-hidden="true" size={14} />
+          </a>
         </p>
       </div>
       <section id="manual-update" className="manual-update" aria-labelledby="manual-title">
-        <h3 id="manual-title"><Terminal size={18} aria-hidden="true" /> Update manually with Homebrew</h3>
-        <p>Copy the command, quit RayNote, then paste it into Terminal. This refreshes only the RayNote tap and replaces the app in Applications. Your notes stay on your Mac.</p>
-        <div className="brew-command">
-          <code>{brewCommand.split(" ").map((word, index) =>
-            <span key={index}>{index > 0 && " "}<span className="brew-word">{word}</span></span>
-          )}</code>
-          <button type="button" onClick={copyCommand} aria-label="Copy Homebrew update command">
-            {copy === "copied" ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
-            {copy === "copied" ? "Copied" : "Copy"}
-          </button>
+        <span className="terminal-icon" aria-hidden="true"><Terminal size={22} /></span>
+        <div>
+          <h3 id="manual-title">Install or update with Homebrew</h3>
+          <p id="manual-instructions" role="status">
+            {copy === "idle" && "Quit RayNote first. This replaces the app and keeps your notes."}
+            {copy === "copied" && "Paste into Terminal with ⌘V, review it, then press Return."}
+            {copy === "failed" && "Couldn’t copy. Allow clipboard access and try again, or use Download for Mac above."}
+          </p>
         </div>
-        <div role="status">
-          {copy === "failed" && <p>Select the command and press ⌘C to copy it.</p>}
-          {copy === "copied" && <span className="sr-only">Command copied</span>}
-        </div>
-        <p>No Homebrew? <a className="text-link" href="/download">Download the latest DMG</a></p>
+        <button type="button" className="tour-button" onClick={copyCommand} aria-describedby="manual-instructions">
+          {copy === "copied" ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
+          {copy === "copied" ? "Copied" : "Copy command"}
+        </button>
       </section>
     </div>
   );
