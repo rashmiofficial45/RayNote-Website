@@ -37,6 +37,24 @@
 .windows div { position:absolute; width:116px; height:76px; border-radius:15px; }
 .windows div:first-child { top:0; left:0; background:var(--tone); opacity:.6; }
 .windows div:last-child { bottom:0; right:0; }
+/* Extend the front window’s edges using the Mac app’s 7 pt dash pattern. */
+.windows::before, .windows::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  filter: drop-shadow(0 0 1px #15173799);
+}
+.windows::before {
+  inset: -52px 0 -52px auto;
+  width: 1px;
+  background: repeating-linear-gradient(white 0 7px, transparent 7px 11px);
+}
+.windows::after {
+  inset: 18px -125% auto;
+  height: 1px;
+  background: repeating-linear-gradient(90deg, white 0 7px, transparent 7px 11px);
+}
 .windows svg { position:absolute; right:9px; top:9px; }
 .tools,.find { gap:12px; border-radius:32px; padding:14px 18px; font-weight:720; }
 .tools > svg { width:19px; height:19px; }

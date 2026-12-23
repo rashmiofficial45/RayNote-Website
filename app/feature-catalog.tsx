@@ -34,7 +34,9 @@ const categories = [
       {
         title: "Control the window",
         entries: [
-          ["Floating or fullscreen", "Resize the floating window and keep its position between launches, or switch to fullscreen."],
+          ["Window alignment", "Drag or resize a window toward the edge or center of your screen. White dashed guides show where it will line up."],
+          ["Trackpad feedback", "On a compatible trackpad, feel a single tap when a window lines up. You’ll also feel taps when you check off a task, pin a note, or align an image."],
+          ["Floating or fullscreen", "Press ⌃F to fill the screen. Press it again to return to your floating note."],
           ["Hide or leave open", "Hide with ⌘W, or set Escape to leave the window open and release focus."],
           ["Document navigation", "Jump through a long note with the document overview and focus on a single block in fullscreen."],
         ],
@@ -51,7 +53,7 @@ const categories = [
         entries: [
           ["Rich text", "Use headings, bold, italics, underline, strikethrough, quotes, dividers, and inline code."],
           ["Colors and highlights", "Pick from eight colors and six styles, including underline, stripes, and crosshatch."],
-          ["Lists and tasks", "Make numbered lists, bullets, and interactive checklists."],
+          ["Lists and tasks", "Apply an H1, H2, or H3 heading, then choose bullets, numbering, or a checklist to keep the heading size. Press ⌘Return to check off a task."],
           ["Slash commands", "Type / to insert common blocks without leaving the keyboard."],
         ],
       },
@@ -68,7 +70,7 @@ const categories = [
       {
         title: "Edit and rearrange",
         entries: [
-          ["Block controls", "Select and drag blocks to reorder a note."],
+          ["Block controls", "Drag a block in fullscreen to move it. A subtle tap on a supported trackpad confirms the move."],
           ["Editing shortcuts", "Select, cut, copy, paste, undo, and redo with familiar Mac shortcuts."],
           ["Find and replace", "Press ⌘F to jump between matches and replace text inside the open note."],
           ["Note footer", "See the character count as you type."],
@@ -163,8 +165,9 @@ const categories = [
       {
         title: "Manage notes and updates",
         entries: [
+          ["Upgrade backups", "RayNote verifies a local backup of your notes before installing an in-app update."],
           ["Trash and restore", "Recover or permanently delete trashed notes individually or in bulk."],
-          ["Software Updates", "Official builds show new versions, release notes, and download progress before restarting."],
+          ["Software Updates", "RayNote checks for new versions automatically. Review the changes and choose Update & Restart when you’re ready."],
         ],
       },
     ],

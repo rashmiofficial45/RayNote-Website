@@ -24,6 +24,10 @@ const commonQuestions = [
     answer: "Press ⌘⇧Space from any app to show or hide your note. You can change the shortcut in Settings under Commands.",
   },
   {
+    question: "How do I line up a floating note?",
+    answer: "Drag the title bar or resize from a corner. White dashed lines guide you to the center or edge of the screen. A compatible trackpad gives you a light tap when the window lines up.",
+  },
+  {
     question: "Which Macs can run RayNote?",
     answer: "The same download works on Macs with Apple silicon or an Intel processor. RayNote requires macOS 11 Big Sur or later.",
   },
@@ -34,7 +38,7 @@ const commonQuestions = [
   },
   {
     question: "How do updates work?",
-    answer: "Open Settings → About → Software Updates. You can also update from Terminal with Homebrew or download the disk image below.",
+    answer: "RayNote checks for updates when you open the app and every six hours while it’s running. To check now, open Settings → About → Software Updates. Choose Update & Restart to install a new version. You can also use Homebrew or download the latest installer below.",
     link: { href: "#manual-update", label: "Update manually" },
   },
 ];
