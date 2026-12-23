@@ -249,7 +249,7 @@
   position:absolute; bottom:calc(16px + env(safe-area-inset-bottom)); left:clamp(14px, 2.3vw, 38px);
 }
 .tour:not([data-motion]) .toggle { margin-top:24px; }
-:global(html[data-tour-off]) .tour[data-motion] { height:auto; }
+:global(html[data-tour-pending]) .tour[data-pending] { height: var(--tour-height); }
 @media(max-width:430px) {
   .tour[data-motion] :is(.toggle,.skip) { padding-inline:8px; gap:5px; font-size:12px; }
   .skip svg:last-child { display:none; }

@@ -7,16 +7,28 @@ import s from "./product-tour.module.css";
 
 export default function ProductTour() {
   const root = useRef<HTMLElement>(null);
-  const [enabled, setEnabled] = useState(true);
+  const manualChoice = useRef(false);
+  // The server renders a usable poster. Only offer controls after hydration.
+  const [enabled, setEnabled] = useState<boolean | null>(null);
   const [scene, setScene] = useState<typeof import("./tour-scene") | null>(null);
 
   useEffect(() => {
-    setEnabled(!document.documentElement.hasAttribute("data-tour-off"));
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let preference: string | null = null;
+    try { preference = localStorage.getItem("raynote-tour"); } catch { /* Storage is optional. */ }
+    const sync = () => {
+      if (manualChoice.current) return;
+      const off = preference === "off" || (preference !== "on" && motion.matches);
+      setEnabled(!off);
+    };
+    sync();
+    motion.addEventListener("change", sync);
+    return () => motion.removeEventListener("change", sync);
   }, []);
 
   useEffect(() => {
     const node = root.current!;
-    if (!enabled || document.documentElement.hasAttribute("data-tour-off")) return;
+    if (!enabled) return;
     let disposed = false;
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return;
@@ -37,10 +49,10 @@ export default function ProductTour() {
   const disableOnFailure = useCallback(() => setEnabled(false), []);
 
   function toggle() {
+    manualChoice.current = true;
     const node = root.current!;
     const top = node.getBoundingClientRect().top;
     if (top < 0) window.scrollBy({ top, behavior: "instant" });
-    document.documentElement.toggleAttribute("data-tour-off", enabled);
     setEnabled(!enabled);
     try {
       localStorage.setItem("raynote-tour", enabled ? "off" : "on");
@@ -48,7 +60,7 @@ export default function ProductTour() {
   }
 
   return (
-    <section id="walkthrough" ref={root} data-motion={enabled ? "" : undefined} className={s.tour} aria-label="RayNote walkthrough">
+    <section id="walkthrough" ref={root} data-pending={enabled === null ? "" : undefined} data-motion={enabled ? "" : undefined} className={s.tour} aria-label="RayNote walkthrough">
       <div className={s.stage}>
         <h2 className={s.title} data-title>RayNote in motion.</h2>
         <a className={s.skip} href="#after-tour">
@@ -59,9 +71,9 @@ export default function ProductTour() {
           </svg>
           Skip walkthrough <ArrowDown size={14} />
         </a>
-        <button type="button" onClick={toggle} className={s.toggle} aria-pressed={enabled} aria-label="Scroll animation">
+        {enabled !== null && <button type="button" onClick={toggle} className={s.toggle} aria-pressed={enabled} aria-label="Scroll animation">
           <span aria-hidden="true" /> Scroll animation
-        </button>
+        </button>}
         {enabled && scene && <scene.Scene onFailure={disableOnFailure} />}
         <div className={s.poster}>
           <img src="/tour/done.webp" alt="RayNote floating checklist with the first task completed" loading="lazy" width="470" height="520" />

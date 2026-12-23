@@ -2,8 +2,12 @@
 
 import { themeChoice } from "../lib/theme-choice";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { Check, ChevronDown, CircleAlert, Code2, Command, Copy, Heading, Highlighter, Italic, ListChecks, Monitor, Moon, Palette, PenLine, Plus, RotateCcw, Sun, X } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { Bold, Check, ChevronDown, CircleAlert, Code2, Command, Copy, CornerDownLeft, Heading, Highlighter, IndentDecrease, IndentIncrease, Italic, ListChecks, Monitor, Moon, Palette, PenLine, Plus, RotateCcw, SquareCode, Sun, WrapText, X } from "lucide-react";
+import { EditorView } from "prosemirror-view";
+import { TextSelection, type Command as EditorCommand, type EditorState } from "prosemirror-state";
+import { codeBlockView } from "../lib/sample-code-view";
+import { appendLine, codeTools, createSample, formats, isActive, noteText, parsePastedText, tasks, toggleTask } from "../lib/sample-editor";
 import GlassTabs from "./glass-tabs";
 import styles from "./note-demo.module.css";
 
@@ -15,32 +19,15 @@ const examples = [
 
 type ExampleId = typeof examples[number]["id"];
 
-const tasks = [
-  { text: "Scout the coast road", done: true },
-  { text: "Confirm the sunrise shoot", done: true },
-  { text: "Pack the wide-angle lens", done: false },
-  { text: "Record the waves at low tide", done: false },
-  { text: "Back up the footage", done: false },
-];
-
-const ideas = [
-  "Open with a long shot of the bay",
-  "Cut to the lighthouse at dawn",
-  "Leave room for the sound of waves",
-];
-
-const captureIntro = "Ideas for the Pacific Coast film.";
-const codeIntro = "Save a working snippet for the next session.";
-const codeLines = [
-  'const response = await fetch("/api/notes");',
-  "const notes = await response.json();",
-];
-
-const noteText = {
-  capture: [captureIntro, ...ideas],
-  checklist: tasks.map(task => task.text),
-  code: [codeIntro, ...codeLines],
-};
+const tools = [
+  { key: "heading", label: "Compact heading", Icon: Heading },
+  { key: "bold", label: "Bold", Icon: Bold },
+  { key: "italic", label: "Italic", Icon: Italic },
+  { key: "highlight", label: "Highlight", Icon: Highlighter },
+  { key: "mono", label: "Inline code", Icon: Code2 },
+  { key: "codeBlock", label: "Code block", Icon: SquareCode },
+  { key: "task", label: "Checklist", Icon: ListChecks },
+] as const;
 
 const accents = [
   { name: "Neutral", light: "#565656", dark: "#626262" },
@@ -53,18 +40,40 @@ const accents = [
 
 const TOAST_DURATION = 2600;
 
+// A key can arrive before the browser delivers selectionchange, especially
+// after jumping to the end of a line. Apply the edit at the visible caret.
+function syncSelection(view: EditorView) {
+  if (view.composing || !view.hasFocus() || !(view.state.selection instanceof TextSelection)) return;
+  const sel = view.dom.ownerDocument.getSelection();
+  if (!sel?.anchorNode || !sel.focusNode || !view.dom.contains(sel.anchorNode) || !view.dom.contains(sel.focusNode)) return;
+  const anchor = view.posAtDOM(sel.anchorNode, sel.anchorOffset);
+  const head = view.posAtDOM(sel.focusNode, sel.focusOffset);
+  const { doc, selection } = view.state;
+  if (anchor === selection.anchor && head === selection.head) return;
+  const next = TextSelection.between(doc.resolve(anchor), doc.resolve(head));
+  if (!next.eq(selection)) view.dispatch(view.state.tr.setSelection(next));
+}
+
 export default function NoteDemo() {
   const [selected, setSelected] = useState<ExampleId>("checklist");
-  const [checked, setChecked] = useState(() => tasks.map(task => task.done));
+  const example = examples.find(item => item.id === selected)!;
+  const host = useRef<HTMLDivElement>(null);
+  const editor = useRef<EditorView | null>(null);
+  const sessions = useRef<Partial<Record<ExampleId, EditorState>>>({});
+  const [note, setNote] = useState<EditorState | null>(null);
+  const [wrapCode, setWrapCode] = useState(true);
+  const editingCode = note && isActive(note, "codeBlock");
   const [toolbarOpen, setToolbarOpen] = useState(false);
   const [panel, setPanel] = useState<"appearance" | "add" | "shortcuts" | null>(null);
   const [theme, setTheme] = useState("follow");
   const [accent, setAccent] = useState(accents[5]);
   const [font, setFont] = useState("default");
   const [glass, setGlass] = useState(24);
-  const [formatting, setFormatting] = useState({ heading: false, italic: false, highlight: false, mono: false });
-  const [lines, setLines] = useState<Record<ExampleId, string[]>>({ capture: [], checklist: [], code: [] });
-  const [draft, setDraft] = useState("");
+  const [drafts, setDrafts] = useState<Record<ExampleId, string>>({ capture: "", checklist: "", code: "" });
+  const draft = drafts[selected];
+  function setDraft(value: string) {
+    setDrafts(current => ({ ...current, [selected]: value }));
+  }
   const [toast, setToast] = useState<{ id: number; message: string; error: boolean } | null>(null);
   const nextToastId = useRef(0);
   const toggleButton = useRef<HTMLButtonElement>(null);
@@ -83,9 +92,17 @@ export default function NoteDemo() {
     setToast({ id: nextToastId.current, message, error });
   }
 
-  function togglePanel(next: typeof panel) {
+  function togglePanel(next: NonNullable<typeof panel>, trigger: HTMLButtonElement) {
+    // WebKit leaves focus outside the preview after a pointer click.
+    // Keep Escape scoped to the demo, including when opening via touch.
+    trigger.focus({ preventScroll: true });
     setPanel(panel === next ? null : next);
   }
+
+  useEffect(() => {
+    if (panel === "add") document.getElementById("demo-draft")?.focus();
+    if (panel === "appearance") document.querySelector<HTMLButtonElement>("#demo-appearance button")?.focus();
+  }, [panel]);
 
   function closePanel() {
     const button = { appearance: appearanceButton, add: insertButton, shortcuts: shortcutButton };
@@ -93,38 +110,138 @@ export default function NoteDemo() {
     setPanel(null);
   }
 
-  function toggleFormat(key: keyof typeof formatting) {
-    setFormatting(current => ({ ...current, [key]: !current[key] }));
+  // Keep a separate document, selection and undo stack for each sample.
+  // React owns the surrounding window. Only ProseMirror edits the text DOM.
+  useLayoutEffect(() => {
+    let allowTab = false;
+    const view = new EditorView(host.current, {
+      state: sessions.current[selected] ?? createSample(selected, example.title),
+      attributes: {
+        role: "textbox", "aria-multiline": "true", "aria-label": "Edit " + example.title,
+        spellcheck: "true",
+      },
+      nodeViews: { codeBlock: codeBlockView(text => copyText(text, "Code")) },
+      dispatchTransaction(tr) {
+        const next = view.state.apply(tr);
+        view.updateState(next);
+        sessions.current[selected] = next;
+        setNote(next);
+      },
+      handleKeyDown(view, event) {
+        if (event.metaKey || event.ctrlKey || ["Enter", "Backspace", "Delete", "Tab"].includes(event.key)) {
+          syncSelection(view);
+        }
+        return false;
+      },
+      handleDOMEvents: {
+        // Trust native selectionchange and view.focus(). ProseMirror's extra
+        // delayed focus reset can erase the first Shift+Arrow or a new range
+        // in WebKit. Returning true here leaves browser focus intact.
+        focus: () => true,
+        keydown(_view, event) {
+          // Escape then Tab lets keyboard users leave a block without modifying it.
+          const tabOut = allowTab && event.key === "Tab";
+          if (event.key !== "Shift") allowTab = event.key === "Escape";
+          if (tabOut) return true;
+          // The focused checkbox owns Space and must never edit a stale text selection.
+          return event.target instanceof HTMLInputElement && !event.metaKey && !event.ctrlKey;
+        },
+        keyup(view, event) {
+          if (event.key.startsWith("Arrow")) syncSelection(view);
+          return false;
+        },
+        paste(view, event) {
+          syncSelection(view);
+          const { state } = view;
+          if (!state.selection.$from.sameParent(state.selection.$to) || !isActive(state, "mono")) return false;
+          const text = event.clipboardData?.getData("text/plain");
+          if (!text) return false;
+          // Paste the literal snippet, including when inline code was just enabled.
+          event.preventDefault();
+          const tr = state.tr.insertText(text.replace(/\r\n?/g, "\n"));
+          tr.addMark(state.selection.from, tr.selection.to, state.schema.marks.mono.create());
+          view.dispatch(tr.setMeta("uiEvent", "paste").scrollIntoView());
+          return true;
+        },
+        mousedown(view, event) {
+          // A single click after using the toolbar clears a selection natively.
+          // Counting clicks across separate toolbar actions can select a whole line.
+          return event.target instanceof HTMLInputElement ||
+            (event.detail === 1 && event.button === 0 && !view.state.selection.empty && !view.composing);
+        },
+        change(view, event) {
+          const input = event.target;
+          if (!(input instanceof HTMLInputElement) || input.type !== "checkbox") return false;
+          const pos = view.posAtDOM(input.parentElement!, 0);
+          const block = view.state.doc.resolve(pos);
+          if (!block.depth) return false;
+          const restoreFocus = input.matches(":focus-visible");
+          const changed = toggleTask(block.before())(view.state, view.dispatch);
+          // Updating this row replaces its checkbox. Keep keyboard focus on it.
+          if (changed && restoreFocus) {
+            const row = view.nodeDOM(block.before());
+            if (row instanceof HTMLElement) row.querySelector("input")?.focus({ preventScroll: true });
+          }
+          return changed;
+        },
+      },
+      clipboardTextParser: parsePastedText,
+      clipboardTextSerializer: slice => slice.content.textBetween(0, slice.content.size, "\n"),
+    });
+    editor.current = view;
+    setNote(view.state);
+    return () => {
+      view.destroy();
+      editor.current = null;
+    };
+  }, [selected, example.title]);
+
+  function run(command: EditorCommand) {
+    const view = editor.current;
+    if (!view) return;
+    setPanel(null);
+    syncSelection(view);
+    command(view.state, view.dispatch, view);
+    view.focus();
   }
 
-  const example = examples.find(item => item.id === selected) ?? examples[0];
-  const activeText = [example.title, ...noteText[selected], ...lines[selected]].join("\n");
+  const activeText = note ? noteText(note.doc) : [example.title, ...tasks.map(t => t.text)].join("\n");
+  const title = note ? note.doc.firstChild?.textContent.split("\n")[0].trim() || "Untitled" : example.title;
 
-  async function copyNote() {
+  async function copyText(text: string, label: "Sample note" | "Code") {
     try {
-      await navigator.clipboard.writeText(activeText);
-      showToast("Sample note copied.");
+      await navigator.clipboard.writeText(text);
+      showToast(label + " copied.");
     } catch {
-      showToast("Could not copy the sample note.", true);
+      showToast("Could not copy " + label.toLowerCase() + ".", true);
     }
   }
 
   function resetNote() {
-    setChecked(tasks.map(task => task.done));
-    setLines({ capture: [], checklist: [], code: [] });
-    setFormatting({ heading: false, italic: false, highlight: false, mono: false });
+    setTheme("follow");
+    setAccent(accents[5]);
+    setFont("default");
+    setGlass(24);
+    setWrapCode(true);
+    setDrafts({ capture: "", checklist: "", code: "" });
+    setPanel(null);
+    sessions.current = {};
+    const fresh = createSample(selected, example.title);
+    editor.current?.updateState(fresh);
+    if (editor.current) editor.current.dom.scrollTop = 0;
+    setNote(fresh);
     showToast("Sample edits reset.");
   }
 
   function openToolbar() {
     setToolbarOpen(true);
-    requestAnimationFrame(() => appearanceButton.current?.focus());
+    if (!editor.current?.hasFocus()) requestAnimationFrame(() => appearanceButton.current?.focus());
   }
 
   function hideToolbar() {
     setToolbarOpen(false);
     setPanel(null);
-    requestAnimationFrame(() => toggleButton.current?.focus());
+    if (!editor.current?.hasFocus()) requestAnimationFrame(() => toggleButton.current?.focus());
   }
 
   return (
@@ -147,76 +264,47 @@ export default function NoteDemo() {
         >
           <div className={styles.windowBar}>
             <div className={styles.trafficLights} aria-hidden="true"><i /><i /></div>
-            <span>{example.title}</span>
+            <span>{title}</span>
             <div className={styles.windowTools} role="group" aria-label="Sample note actions">
-              <button type="button" aria-label="Copy sample note" title="Copy sample note" onClick={copyNote}><Copy /></button>
+              <button type="button" aria-label="Copy sample note" title="Copy sample note" onClick={() => copyText(note ? noteText(note.doc, true) : activeText, "Sample note")}><Copy /></button>
               <button type="button" aria-label="Reset sample edits" title="Reset sample edits" onClick={resetNote}><RotateCcw /></button>
-              <button ref={shortcutButton} type="button" aria-label="Show app shortcuts" title="App shortcuts" aria-expanded={panel === "shortcuts"} aria-controls="demo-shortcuts" onClick={() => togglePanel("shortcuts")}><Command /></button>
+              <button ref={shortcutButton} type="button" aria-label="Show app shortcuts" title="App shortcuts" aria-expanded={panel === "shortcuts"} aria-controls="demo-shortcuts" onClick={event => togglePanel("shortcuts", event.currentTarget)}><Command /></button>
             </div>
           </div>
           <div id="demo-shortcuts" className={styles.shortcutPanel} hidden={panel !== "shortcuts"} inert={panel !== "shortcuts"}>
+            <p><strong>In this preview</strong></p>
+            <p><kbd>⌘B / ⌘I</kbd> Bold / italic</p>
+            <p><kbd>⌘⇧H</kbd> Highlight</p>
+            <p><kbd>⌘`</kbd> Inline code</p>
+            <p><kbd>⌘⌥C</kbd> Code block</p>
+            <p><kbd>Tab / ⇧Tab</kbd> Indent / outdent code</p>
+            <p><kbd>⇧Return</kbd> Exit code block</p>
+            <p><kbd>⌘Z / ⌘⇧Z</kbd> Undo / redo</p>
+            <p><strong>In the Mac app</strong></p>
             <p><kbd>⌘⇧Space</kbd> Show or hide RayNote</p>
             <p><kbd>⌘K</kbd> Open Command Palette</p>
             <p><kbd>⌘P</kbd> Find a note</p>
           </div>
 
-          {examples.map(({ id, title }) => (
-            <div
-              key={id}
-              className={styles.note}
-              id={`sample-note-panel-${id}`}
-              role="tabpanel"
-              aria-labelledby={`sample-note-tab-${id}`}
-              data-italic={formatting.italic}
-              data-highlight={formatting.highlight}
-              data-mono={formatting.mono}
-              data-compact-title={formatting.heading}
-              hidden={id !== selected}
-              tabIndex={0}
-            >
-              <h2>{title}</h2>
-              {id === "capture" && (
-                <>
-                  <p>{captureIntro}</p>
-                  <ul className={styles.bullets}>
-                    {ideas.map((idea, index) => (
-                      <li key={idea}>{index === ideas.length - 1 ? <mark>{idea}</mark> : idea}</li>
-                    ))}
-                  </ul>
-                </>
+          {examples.map(({ id }) => (
+            <div key={id} id={`sample-note-panel-${id}`} role="tabpanel"
+              aria-labelledby={`sample-note-tab-${id}`} hidden={id !== selected}>
+              {id === selected && (
+                <div className={styles.note} data-wrap-code={wrapCode} onFocus={() => setPanel(null)}>
+                  {!note && (
+                    <div aria-hidden="true">
+                      <h2>{example.title}</h2>
+                      {tasks.map(task => (
+                        <div data-kind="task" data-checked={task.done} key={task.text}>
+                          <input type="checkbox" checked={task.done} readOnly tabIndex={-1} />
+                          <p>{task.text}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <div ref={host} />
+                </div>
               )}
-              {id === "checklist" && (
-                <ul className={styles.tasks}>
-                  {tasks.map((task, index) => (
-                    <li key={task.text}>
-                      <label className={styles.task}>
-                        <input
-                          className="sr-only"
-                          type="checkbox"
-                          checked={checked[index]}
-                          onChange={event => {
-                            const done = event.currentTarget.checked;
-                            setChecked(current => current.map((value, position) => position === index ? done : value));
-                          }}
-                        />
-                        <span className={styles.checkbox} aria-hidden="true">
-                          <Check size={16} strokeWidth={3} />
-                        </span>
-                        <span className={styles.taskText}>{task.text}</span>
-                      </label>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {id === "code" && (
-                <>
-                  <p>{codeIntro}</p>
-                  <pre className={styles.code}><code>{codeLines.map((line, index) => <span key={line}>{index > 0 ? "\n" : ""}{line}</span>)}</code></pre>
-                </>
-              )}
-              {lines[id].length > 0 && <ul className={styles.addedLines}>
-                {lines[id].map((line, index) => <li key={index}>{line}</li>)}
-              </ul>}
             </div>
           ))}
           <div className={styles.documentTicks} aria-hidden="true" />
@@ -262,9 +350,8 @@ export default function NoteDemo() {
               event.preventDefault();
               const text = draft.trim();
               if (!text) return;
-              setLines(current => ({ ...current, [selected]: [...current[selected], text] }));
               setDraft("");
-              closePanel();
+              run(appendLine(text, selected === "checklist"));
             }}>
               <label htmlFor="demo-draft">Add a line to this sample</label>
               <div className={styles.insertRow}>
@@ -274,24 +361,34 @@ export default function NoteDemo() {
             </form>
             <div className={styles.toolbarRow} id="demo-formatting" hidden={!toolbarOpen} inert={!toolbarOpen}>
               <div className={styles.toolbar} role="group" aria-label="Sample note formatting">
-                {([{ key: "heading", label: "Compact heading", Icon: Heading }, { key: "italic", label: "Italic", Icon: Italic }, { key: "highlight", label: "Highlight", Icon: Highlighter }, { key: "mono", label: "Monospace", Icon: Code2 }] as const).map(({ key, label, Icon }) => (
-                  <button key={key} type="button" title={label} aria-label={label} aria-pressed={formatting[key]} onClick={() => toggleFormat(key)}><Icon /></button>
+                {(editingCode ? tools.filter(tool => tool.key === "codeBlock") : tools).map(({ key, label, Icon }) => (
+                  <button key={key} type="button" title={label} aria-label={label}
+                    aria-pressed={note ? isActive(note, key) : false}
+                    onMouseDown={event => event.preventDefault()}
+                    onClick={() => run(formats[key])}><Icon /></button>
                 ))}
-                <button type="button" title="Checklist sample" aria-label="Show checklist sample" aria-pressed={selected === "checklist"} onClick={() => setSelected("checklist")}><ListChecks /></button>
-                <button ref={insertButton} type="button" title="Insert a line" aria-label="Insert a line" aria-expanded={panel === "add"} aria-controls="demo-add-line" onClick={() => togglePanel("add")}><Plus /></button>
-                <button ref={appearanceButton} type="button" title="Appearance" aria-label="Appearance" aria-expanded={panel === "appearance"} aria-controls="demo-appearance" onClick={() => togglePanel("appearance")}><Palette /></button>
+                {editingCode && (
+                  <>
+                    <button type="button" title="Decrease indent" aria-label="Decrease indent" onMouseDown={event => event.preventDefault()} onClick={() => run(codeTools.outdent)}><IndentDecrease /></button>
+                    <button type="button" title="Increase indent" aria-label="Increase indent" onMouseDown={event => event.preventDefault()} onClick={() => run(codeTools.indent)}><IndentIncrease /></button>
+                    <button type="button" title="Wrap lines" aria-label="Wrap lines" aria-pressed={wrapCode} onMouseDown={event => event.preventDefault()} onClick={() => setWrapCode(value => !value)}><WrapText /></button>
+                    <button type="button" title="Exit code block" aria-label="Exit code block" onMouseDown={event => event.preventDefault()} onClick={() => run(codeTools.exit)}><CornerDownLeft /></button>
+                  </>
+                )}
+                <button ref={insertButton} type="button" title="Insert a line" aria-label="Insert a line" aria-expanded={panel === "add"} aria-controls="demo-add-line" onClick={event => togglePanel("add", event.currentTarget)}><Plus /></button>
+                <button ref={appearanceButton} type="button" title="Appearance" aria-label="Appearance" aria-expanded={panel === "appearance"} aria-controls="demo-appearance" onClick={event => togglePanel("appearance", event.currentTarget)}><Palette /></button>
               </div>
-              <button className={styles.format} type="button" aria-label="Close formatting" title="Close formatting" onClick={hideToolbar}><X size={17} /></button>
+              <button className={styles.format} type="button" aria-label="Close formatting" title="Close formatting" onMouseDown={event => event.preventDefault()} onClick={hideToolbar}><X size={17} /></button>
             </div>
             <div className={styles.windowFooter} hidden={toolbarOpen} inert={toolbarOpen}>
               <span className={styles.characterCount}>{activeText.length} characters</span>
-              <button ref={toggleButton} type="button" className={styles.format} aria-label="Open formatting" title="Open formatting" aria-expanded={toolbarOpen} aria-controls="demo-formatting" onClick={openToolbar}>Aa</button>
+              <button ref={toggleButton} type="button" className={styles.format} aria-label="Open formatting" title="Open formatting" onMouseDown={event => event.preventDefault()} aria-expanded={toolbarOpen} aria-controls="demo-formatting" onClick={openToolbar}>Aa</button>
             </div>
           </div>
         </div>
       </div>
       <div className={styles.modes}>
-        <GlassTabs id="sample-note" label="Choose a sample note" items={examples} selectedId={selected} onSelect={id => { setSelected(id); setToast(null); setDraft(""); }} />
+        <GlassTabs id="sample-note" label="Choose a sample note" items={examples} selectedId={selected} onSelect={id => { setSelected(id); setToast(null); }} />
       </div>
     </section>
   );

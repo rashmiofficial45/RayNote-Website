@@ -23,9 +23,16 @@ const initializePage = `
       const theme = localStorage.getItem("raynote-site-theme");
       if (theme === "light" || theme === "dark") root.dataset.theme = theme;
     } catch {}
-    try {
-      if (localStorage.getItem("raynote-tour") === "off") root.dataset.tourOff = "";
-    } catch {}
+    let tour;
+    try { tour = localStorage.getItem("raynote-tour"); } catch {}
+    if (tour === "on" || (tour !== "off" && !matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+      root.dataset.tourPending = "";
+      // The load event can precede hydration. Keep the space until React takes
+      // over, with a bounded fallback if the client bundle never runs.
+      window.addEventListener("load", () => {
+        window.setTimeout(() => { delete root.dataset.tourPending; }, 2000);
+      }, { once: true });
+    }
   })();
 `;
 
